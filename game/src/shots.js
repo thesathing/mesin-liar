@@ -9,8 +9,8 @@ export function stageShot(name, api) {
     api.setScreen('drive');
     // Lift the truck to the gap's lip, then let it fly across, frozen
     // mid-air over the chasm with rockets burning.
-    api.nudge(480, -80);
-    api.runSteps(55, { drive: 1, rockets: true });
+    api.nudge(480, -160);
+    api.runSteps(45, { drive: 1, rockets: true });
     api.burst(720, 380, 14, '#f5c518');
   } else if (name === 'build') {
     api.loadCourse(0);
