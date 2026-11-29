@@ -110,8 +110,8 @@ function feedEvents(ev) {
     audio.snap();
   }
   for (const b of ev.booms) {
-    renderer.burst(b.x, b.y, 30, '#f39c12', 6);
-    renderer.burst(b.x, b.y, 16, '#7f8c8d', 4);
+    renderer.burst(b.x, b.y, 48, '#f39c12', 7);
+    renderer.burst(b.x, b.y, 26, '#7f8c8d', 5);
     audio.boom();
   }
   for (const im of ev.impacts) {
