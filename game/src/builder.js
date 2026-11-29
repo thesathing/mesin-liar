@@ -87,7 +87,7 @@ export function createBuilder(phys) {
     if (kind === 'truck') {
       put('wood', 200, 560); put('wood', 240, 560); put('wood', 220, 520);
       put('wheel', 190, 606); put('wheel', 250, 606);
-      put('rocket', 220, 500, 0.5); put('balloon', 220, 450);
+      put('rocket', 220, 478, 0.5); put('balloon', 220, 416);
     } else if (kind === 'wrecker') {
       put('steel', 200, 560); put('steel', 240, 560); put('wood', 220, 520);
       put('wheel', 190, 606); put('wheel', 250, 606);
