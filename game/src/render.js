@@ -18,9 +18,17 @@ export function createRenderer(canvas) {
     }
   }
 
-  function sky() {
+  // One sky per course, so the three levels do not read as one backdrop.
+  const SKIES = {
+    jurang: { top: '#7ec8f7', mid: '#bfe6fb', low: '#ffe9b8', hill1: '#8fc97e', hill2: '#6db35f' },
+    menara: { top: '#ff9a76', mid: '#ffc46b', low: '#ffe3b3', hill1: '#d99a5b', hill2: '#b57a42' },
+    bukit: { top: '#5ec8c0', mid: '#a8e6d5', low: '#fff0b8', hill1: '#7cc47a', hill2: '#57a854' },
+  };
+
+  function sky(courseId) {
+    const p = SKIES[courseId] || SKIES.jurang;
     const g = ctx.createLinearGradient(0, 0, 0, FIELD.height);
-    g.addColorStop(0, '#7ec8f7'); g.addColorStop(0.55, '#bfe6fb'); g.addColorStop(1, '#ffe9b8');
+    g.addColorStop(0, p.top); g.addColorStop(0.55, p.mid); g.addColorStop(1, p.low);
     ctx.fillStyle = g; ctx.fillRect(0, 0, FIELD.width, FIELD.height);
     ctx.fillStyle = '#fff';
     ctx.globalAlpha = 0.85;
@@ -34,11 +42,11 @@ export function createRenderer(canvas) {
     }
     ctx.globalAlpha = 1;
     // Distant hills, two layers of parallax green.
-    ctx.fillStyle = '#8fc97e';
+    ctx.fillStyle = p.hill1;
     ctx.beginPath(); ctx.moveTo(0, 560);
     for (let x = 0; x <= FIELD.width; x += 80) ctx.lineTo(x, 540 + Math.sin(x * 0.006 + 2) * 26);
     ctx.lineTo(FIELD.width, FIELD.height); ctx.lineTo(0, FIELD.height); ctx.fill();
-    ctx.fillStyle = '#6db35f';
+    ctx.fillStyle = p.hill2;
     ctx.beginPath(); ctx.moveTo(0, 610);
     for (let x = 0; x <= FIELD.width; x += 80) ctx.lineTo(x, 596 + Math.sin(x * 0.009) * 18);
     ctx.lineTo(FIELD.width, FIELD.height); ctx.lineTo(0, FIELD.height); ctx.fill();
@@ -138,10 +146,14 @@ export function createRenderer(canvas) {
     ctx.restore();
   }
 
-  function drawJoints(joints, showStress) {
+  function drawJoints(joints, showStress, buildMode) {
     for (const j of joints) {
       const a = j.a.body.position, b = j.b.body.position;
-      if (showStress) {
+      if (buildMode) {
+        // Build mode: joints read as bright bolts, so the machine's
+        // skeleton is visible before it ever moves.
+        ctx.strokeStyle = '#f5c518'; ctx.lineWidth = 4;
+      } else if (showStress) {
         const s = Math.min(1, j.strain / 0.6);
         ctx.strokeStyle = s < 0.4 ? `rgba(46,204,113,${0.5 + s})` : s < 0.75 ? '#f39c12' : '#e74c3c';
         ctx.lineWidth = 2 + s * 4;
@@ -161,8 +173,13 @@ export function createRenderer(canvas) {
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -90); ctx.stroke();
     ctx.fillStyle = '#27ae60';
     ctx.beginPath(); ctx.moveTo(0, -90); ctx.lineTo(46, -78); ctx.lineTo(0, -64); ctx.closePath(); ctx.fill();
+    // Label above the pole top, never behind the bottom toolbar.
     ctx.fillStyle = '#2c3e50'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(label, 0, 18);
+    const w = ctx.measureText(label).width + 20;
+    ctx.fillStyle = 'rgba(255,255,255,.92)';
+    ctx.fillRect(-w / 2, -116, w, 22);
+    ctx.fillStyle = '#2c3e50';
+    ctx.fillText(label, 0, -101);
     ctx.restore();
   }
 
@@ -234,8 +251,16 @@ export function createRenderer(canvas) {
     time += 1;
     ctx.save();
     if (state.shake > 0.3) ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
-    sky();
+    sky(state.course.id);
     ground(state.course.gap, state.course.hill);
+    if (state.screen === 'build') {
+      // Faint snap grid, so build mode reads as a workshop, not empty sky.
+      ctx.strokeStyle = 'rgba(255,255,255,.13)'; ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = 0; x <= FIELD.width; x += 40) { ctx.moveTo(x, 44); ctx.lineTo(x, FIELD.groundY); }
+      for (let y = 44; y <= FIELD.groundY; y += 40) { ctx.moveTo(0, y); ctx.lineTo(FIELD.width, y); }
+      ctx.stroke();
+    }
     if (state.course.goal === 'reach') drawFlag(state.course.goalX, 'FINISH', state.course.hill ? 390 : FIELD.groundY);
     if (state.tower) {
       for (const b of state.tower.bricks) {
@@ -249,7 +274,7 @@ export function createRenderer(canvas) {
     if (state.hillBodies) {
       // The ramp is painted by ground() to match its slab; nothing extra here.
     }
-    drawJoints(state.joints, state.showStress || state.screen === 'drive');
+    drawJoints(state.joints, state.showStress || state.screen === 'drive', state.screen === 'build');
     for (const p of state.parts) drawPart(p, state.showStress);
     drawParticles();
     ctx.restore();
